@@ -11,6 +11,7 @@ const states = { active: 'running', inactive: 'inactive', failed: 'failed', acti
 const supported = ['planner', 'notes', 'profile', 'ratings', 'groups', 'classroom', 'manager', 'developer', 'support', 'help'];
 let token = null, state = null, route = 'home', pending = false, pairing = null, runtime = null;
 let logTimer = null, logPaused = false, botLink = '', logFeed = [], logBusy = false;
+let backgroundTimer = null;
 
 function stored(key) { try { return localStorage.getItem('civilbot.' + key); } catch { return null; } }
 function store(key, value) { try { localStorage.setItem('civilbot.' + key, value); } catch {} }
@@ -97,6 +98,7 @@ function logout(message = '') {
   route = 'home';
   clearInterval(pairing);
   clearInterval(logTimer);
+  clearTimeout(backgroundTimer);
   $('login').hidden = false;
   $('workspace').hidden = true;
   $('logout').hidden = true;
@@ -249,6 +251,12 @@ function render() {
     if (route === 'home') tg.BackButton?.hide();
     else tg.BackButton?.show();
   }
+  clearTimeout(backgroundTimer);
+  if (state.background && !pending) backgroundTimer = setTimeout(async () => {
+    try { state = await api('/api/state'); }
+    catch (error) { handleError(error); }
+    if (state) render();
+  }, 3500);
 }
 
 function showLogs() {
