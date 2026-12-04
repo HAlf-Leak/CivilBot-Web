@@ -135,7 +135,7 @@ function renderNav() {
 
 function renderHome() {
   const profile = state.user.profile;
-  const stats = [[t('account'), t('connected')]];
+  const stats = [];
   if (profile?.entranceYear) stats.push([t('enrollment'), number(profile.entranceYear)]);
   if (profile?.currentTerm) stats.push([t('term'), number(profile.currentTerm)]);
   $('profile-summary').replaceChildren(...stats.map(([label, value]) => {
