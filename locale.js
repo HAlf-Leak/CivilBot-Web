@@ -71,6 +71,86 @@ export const englishPlugins = {
   notes_catalog: 'Notes search and archive'
 };
 
+export const workspaceCopy = {
+  fa: {
+    semesterPlan: 'برنامهٔ نیمسال', openPlanner: 'ادامهٔ انتخاب واحد', buildPlan: 'ساخت برنامهٔ پیشنهادی',
+    semester: 'نیمسال', semesterTab: 'نیمسال', profileTab: 'پروفایل', fall: 'نیمسال اول', spring: 'نیمسال دوم', upcomingClass: 'کلاس بعدی',
+    noPlan: 'پس از ساخت برگه، برنامهٔ پیشنهادی کلاس‌ها اینجا نمایش داده می‌شود.',
+    weekly: 'برنامهٔ هفته', planned: 'برنامهٔ پیشنهادی', noMeeting: 'برای این روز کلاسی در برگه نیست.',
+    room: 'کلاس', units: 'واحد', chooseTerm: 'ترم هدف', courseGroups: 'گروه‌های درسی',
+    chooseTiming: 'زمان کلاس‌ها', finalPaper: 'برگهٔ نهایی', academicStatus: 'وضعیت تحصیلی',
+    timeQuestion: 'چه ساعتی برای کلاس‌ها مناسب‌تر است؟',
+    morning: 'صبح‌ها کلاس داشته باشم', morningHint: 'گروه‌های ساعت ۸ تا ۱۲ در اولویت‌اند.',
+    afternoon: 'صبح کلاس نداشته باشم', afternoonHint: 'گروه‌های بعدازظهر اولویت دارند.',
+    any: 'فرقی ندارد', anyHint: 'گروه‌ها در هر دو بازه قابل انتخاب‌اند.',
+    seeGroups: 'دیدن گروه‌ها', showMorning: 'دیدن گروه‌های صبح', coursesOnly: 'دروس پیشنهادی',
+    timingMorning: 'صبح', timingAfternoon: 'آزاد بودن صبح', timingAny: 'بدون ترجیح زمانی',
+    morningException: 'در برنامهٔ بدون تداخل، یک یا چند گروه صبح هستند. پیش از تأیید ساعت‌ها را بررسی کن.',
+    onlyMorning: 'برای این درس گروه بدون کلاس صبح پیدا نشد.',
+    offeringNotSet: 'ساعت و گروه در ارائهٔ نیمسال ثبت نشده است.',
+    notOfficial: 'این برگه پیشنهادی است. ثبت رسمی در سامانهٔ دانشگاه انجام می‌شود.',
+    reviewPaper: 'مرور برگه', finishPdf: 'تأیید نهایی و دریافت PDF', readyPdf: 'برگهٔ انتخاب واحد آماده است',
+    selectGroup: 'انتخاب گروه', yourPreferences: 'سلیقهٔ من', yourHistory: 'سابقهٔ من',
+    changeCourse: 'ویرایش درس‌ها', chooseGroups: 'گروه‌های قابل انتخاب', back: 'برگشت',
+    library: 'کتابخانهٔ درسی', libraryTab: 'کتابخانه', libraryHint: 'جزوه‌های درس و استاد', latestNotes: 'جزوه‌های اخیر', noNotes: 'هنوز جزوه‌ای در کتابخانه منتشر نشده است.',
+    libraryQuestion: 'جزوه را بر چه اساسی پیدا کنیم؟', byCourse: 'با نام درس', byInstructor: 'با نام استاد',
+    findByCourse: 'نام درس', findByInstructor: 'نام استاد', findNotes: 'جست‌وجو', note: 'جزوه',
+    noteDetail: 'جزئیات جزوه', sendToTelegram: 'دریافت در گفت‌وگوی تلگرام', showAllInstructors: 'همهٔ استادها',
+    myInstructors: 'استادهای من', myInstructorHint: 'امتیاز به استادهای خودت',
+    accountTools: 'امکانات حساب', guide: 'آموزش', guideSkip: 'رد کردن', guideFinish: 'شروع',
+    previous: 'قبلی', next: 'بعدی', guideOf: 'از', supportMessage: 'پیام به پشتیبانی',
+    announcementMessage: 'متن اعلان', reviewMessage: 'نظر دربارهٔ کلاس', workbook: 'فایل Excel',
+    coursePhotosInTelegram: 'ارسال پیوست در تلگرام', themeBright: 'روشن', themeDim: 'تیره',
+    downloadPdf: 'دریافت PDF'
+  },
+  en: {
+    semesterPlan: 'Semester plan', openPlanner: 'Continue planning', buildPlan: 'Build a course plan',
+    semester: 'Semester', semesterTab: 'Semester', profileTab: 'Profile', fall: 'First semester', spring: 'Second semester', upcomingClass: 'Next class',
+    noPlan: 'Your suggested weekly schedule will appear here after you create a plan.',
+    weekly: 'Weekly schedule', planned: 'Suggested schedule', noMeeting: 'There are no classes on this day in your plan.',
+    room: 'Room', units: 'credits', chooseTerm: 'Target term', courseGroups: 'Course sections',
+    chooseTiming: 'Class times', finalPaper: 'Review plan', academicStatus: 'Academic standing',
+    timeQuestion: 'What time works best for your classes?',
+    morning: 'Prefer morning classes', morningHint: 'Prioritize classes from 8 AM to noon.',
+    afternoon: 'Keep mornings free', afternoonHint: 'Prioritize afternoon classes.',
+    any: 'No preference', anyHint: 'See sections at any time.',
+    seeGroups: 'See sections', showMorning: 'Show morning sections', coursesOnly: 'Suggested courses',
+    timingMorning: 'Morning', timingAfternoon: 'Mornings free', timingAny: 'Any time',
+    morningException: 'The available conflict-free plan includes a morning section. Review the times before confirming.',
+    onlyMorning: 'This course has no available section outside the morning.',
+    offeringNotSet: 'The semester offerings do not include a time and section.',
+    notOfficial: 'This is a suggested plan. Official registration takes place in the university system.',
+    reviewPaper: 'Review plan', finishPdf: 'Confirm and download PDF', readyPdf: 'Your course plan is ready',
+    selectGroup: 'Select section', yourPreferences: 'My preferences', yourHistory: 'My history',
+    changeCourse: 'Edit courses', chooseGroups: 'Available sections', back: 'Back',
+    library: 'Course library', libraryTab: 'Library', libraryHint: 'Find notes by course or instructor', latestNotes: 'Recent notes', noNotes: 'There are no published notes in the library yet.',
+    libraryQuestion: 'How would you like to find notes?', byCourse: 'By course', byInstructor: 'By instructor',
+    findByCourse: 'Course name', findByInstructor: 'Instructor name', findNotes: 'Search', note: 'Note',
+    noteDetail: 'Note details', sendToTelegram: 'Send to my Telegram chat', showAllInstructors: 'All instructors',
+    myInstructors: 'My instructors', myInstructorHint: 'Rate instructors from your own classes',
+    accountTools: 'Account tools', guide: 'Guide', guideSkip: 'Skip', guideFinish: 'Get started',
+    previous: 'Previous', next: 'Next', guideOf: 'of', supportMessage: 'Message to support',
+    announcementMessage: 'Announcement', reviewMessage: 'Review the class', workbook: 'Excel workbook',
+    coursePhotosInTelegram: 'Send attachments in Telegram', themeBright: 'Light', themeDim: 'Dark',
+    downloadPdf: 'Download PDF'
+  }
+};
+
+export const launchGuide = {
+  fa: [
+    ['home', 'خانه و برنامهٔ هفته', 'برنامهٔ امروز', 'زمان و محل کلاس‌ها را در برنامهٔ هفته ببین و از نوار پایین به بخش‌های دیگر برو.'],
+    ['planner', 'انتخاب واحد و برگهٔ ترم', 'ترم، زمان کلاس، گروه', 'ترم و ساعت دلخواهت را انتخاب کن، گروه‌ها را بررسی کن و برگهٔ برنامه را بگیر.'],
+    ['notes', 'کتابخانه و استادهای من', 'جست‌وجو با درس یا استاد', 'جزوه‌های تازه را از کتابخانه بگیر و به استادهای کلاس‌های خودت امتیاز بده.'],
+    ['profile', 'پروفایل و تنظیمات', 'پروفایل آموزشی', 'با لمس عکس تلگرام، اطلاعات آموزشی و ابزارهایی را که حساب تو اجازه می‌دهد ببین.']
+  ],
+  en: [
+    ['home', 'Home and weekly schedule', 'Today’s schedule', 'Check class times and rooms and use the bottom bar to switch sections.'],
+    ['planner', 'Create a semester plan', 'Term, class time, section', 'Select your term and preferred class times, review the sections, then download your plan.'],
+    ['notes', 'Library and my instructors', 'Search by course or instructor', 'Find recently published notes and rate the instructors from your own classes.'],
+    ['profile', 'Profile and settings', 'Academic profile', 'Tap your Telegram photo to see academic details and tools available to your account.']
+  ]
+};
+
 const englishBotText = new Map([
   ['انتخاب واحد هوشمند', 'Course planner'], ['ترم هدف را انتخاب کن.', 'Choose the target term.'],
   ['پیشنهاد انتخاب واحد', 'Course recommendations'], ['پیشنهاد ترم بعد · فقط درس', 'Next term · Courses only'],

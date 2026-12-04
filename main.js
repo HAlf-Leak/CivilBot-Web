@@ -1,40 +1,30 @@
 import { apiOrigin } from './site-config.js';
-import { copy, englishPlugins, localizeBotText } from './locale.js';
+import { copy, englishPlugins, launchGuide, localizeBotText, workspaceCopy } from './locale.js?v=0.20.0';
+import { avatar, button, createViews, element, newestAction } from './views.js';
+import { icon } from './icons.js';
 
 const $ = id => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
-const icons = { home: '⌂', planner: '◇', notes: '▤', profile: '◉', ratings: '☆',
-  support: '↗', help: '?', groups: '◎', classroom: '▱', developer: '⚙', manager: '▦' };
 const maxUpload = 6 * 1024 * 1024;
 const states = { active: 'running', inactive: 'inactive', failed: 'failed', activating: 'pending', deactivating: 'pending' };
-const supported = ['planner', 'notes', 'profile', 'ratings', 'groups', 'classroom', 'manager', 'developer', 'support', 'help'];
 let token = null, state = null, route = 'home', pending = false, pairing = null, runtime = null;
 let logTimer = null, logPaused = false, botLink = '', logFeed = [], logBusy = false;
-let backgroundTimer = null;
+let backgroundTimer = null, selectedNote = null, guideIndex = 0, guideSeen = false, guideAnchor = null;
 
 function stored(key) { try { return localStorage.getItem('civilbot.' + key); } catch { return null; } }
 function store(key, value) { try { localStorage.setItem('civilbot.' + key, value); } catch {} }
 let language = stored('language') === 'en' ? 'en' : 'fa';
 let theme = stored('theme') || (inTelegram ? tg.colorScheme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-const t = key => copy[language][key] ?? key;
-const menuLabel = key => t(key === 'home' ? 'homepage' : key);
+const t = key => workspaceCopy[language][key] ?? copy[language][key] ?? key;
 const local = text => localizeBotText(text, language);
 const number = value => new Intl.NumberFormat(language === 'fa' ? 'fa-IR' : 'en', { useGrouping: false }).format(value);
 
-function element(tag, value = null, css = '') {
-  const node = document.createElement(tag);
-  if (value !== null) node.textContent = value;
-  if (css) node.className = css;
-  return node;
-}
-
-function button(text, onClick, css = 'secondary') {
-  const node = element('button', text, css);
-  node.type = 'button';
-  node.addEventListener('click', onClick);
-  return node;
-}
+const views = createViews({
+  t, local, number, language: () => language, go, download,
+  choose: ({ messageId, index }) => sendAction({ messageId, button: index }),
+  sendNote: note => sendAction({ note }, 'note'), openGuide, signOut, safeUrl: httpsUrl, botLink: () => botLink
+});
 
 function httpsUrl(value) {
   try {
@@ -75,20 +65,27 @@ function explain(error) {
   return language === 'fa' ? error.message || t('requestFailed') : local(error.message) === error.message ? t('requestFailed') : local(error.message);
 }
 
+function setControl(id, text, glyph) {
+  $(id).replaceChildren(icon(glyph), element('span', text));
+  $(id).setAttribute('aria-label', text);
+}
+
 function settings() {
   document.documentElement.lang = language;
   document.documentElement.dir = language === 'fa' ? 'rtl' : 'ltr';
   document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
   document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.dataset.i18n); });
-  document.querySelectorAll('[data-aria]').forEach(node => { node.setAttribute('aria-label', t(node.dataset.aria)); });
-  document.querySelectorAll('[data-placeholder]').forEach(node => { node.placeholder = t(node.dataset.placeholder); });
+  document.querySelectorAll('[data-aria]').forEach(node => node.setAttribute('aria-label', t(node.dataset.aria)));
   $('language').textContent = language === 'fa' ? 'EN' : 'فا';
   $('language').setAttribute('aria-label', language === 'fa' ? 'English' : 'فارسی');
-  $('theme').setAttribute('aria-label', t(theme === 'dark' ? 'light' : 'dark'));
-  $('theme').textContent = theme === 'dark' ? '☼' : '◐';
+  setControl('theme', t(theme === 'dark' ? 'themeBright' : 'themeDim'), theme === 'dark' ? 'sun' : 'moon');
+  setControl('guide-open', t('guide'), 'help');
+  for (const id of ['section-back', 'developer-back']) setControl(id, t('back'), 'arrow-back');
   if (inTelegram) {
-    try { tg.setHeaderColor(theme === 'dark' ? '#1b2621' : '#ffffff'); tg.setBackgroundColor(theme === 'dark' ? '#111916' : '#f3f5f4'); } catch {}
+    const color = theme === 'dark' ? '#13192a' : '#f1f5fc';
+    try { tg.setHeaderColor?.(color); tg.setBackgroundColor?.(color); tg.setBottomBarColor?.(color); } catch {}
   }
+  if ($('guide').open) renderGuide();
   if (state) render();
 }
 
@@ -96,16 +93,27 @@ function logout(message = '') {
   token = null;
   state = null;
   route = 'home';
+  runtime = null;
+  selectedNote = null;
+  guideSeen = false;
+  logFeed = [];
   clearInterval(pairing);
   clearInterval(logTimer);
   clearTimeout(backgroundTimer);
+  if ($('guide').open) $('guide').close();
   $('login').hidden = false;
   $('workspace').hidden = true;
-  $('logout').hidden = true;
+  $('guide-open').hidden = true;
+  $('profile-shortcut').hidden = true;
   $('pairing').hidden = true;
   $('sign-in').hidden = false;
   $('login-status').textContent = message;
   tg?.BackButton?.hide();
+}
+
+async function signOut() {
+  await api('/api/logout', {}).catch(() => {});
+  logout();
 }
 
 async function signedIn(session) {
@@ -114,40 +122,84 @@ async function signedIn(session) {
   try { state = await api('/api/state'); }
   catch (error) { logout(explain(error)); return; }
   route = 'home';
+  guideSeen = state.user.guideDone !== false;
   $('login').hidden = true;
   $('workspace').hidden = false;
-  $('logout').hidden = false;
+  $('guide-open').hidden = false;
+  $('profile-shortcut').hidden = false;
   render();
+  if (inTelegram && state.menu.length && !guideSeen) openGuide();
 }
 
 function showNotice(message = '') { $('notice').textContent = message; }
-function icon(key) { const result = element('span', icons[key] ?? '•', 'nav-icon'); result.setAttribute('aria-hidden', 'true'); return result; }
 
-function renderNav() {
-  const menu = ['home', ...supported.filter(key => state.menu.includes(key) || key === 'developer' && state.user.developer)];
-  $('nav').replaceChildren(...menu.map(key => {
-    const item = button('', () => go(key), 'nav-item');
-    item.append(icon(key), element('span', menuLabel(key)));
-    if (route === key || route === 'developerMenu' && key === 'developer') item.setAttribute('aria-current', 'page');
-    return item;
-  }));
+function openGuide() {
+  if ($('guide').open) return;
+  guideAnchor = document.activeElement;
+  guideIndex = 0;
+  renderGuide();
+  $('guide').showModal();
+  $('guide-next').focus();
 }
 
-function renderHome() {
-  const profile = state.user.profile;
-  const stats = [];
-  if (profile?.entranceYear) stats.push([t('enrollment'), number(profile.entranceYear)]);
-  if (profile?.currentTerm) stats.push([t('term'), number(profile.currentTerm)]);
-  $('profile-summary').replaceChildren(...stats.map(([label, value]) => {
-    const item = element('div', null, 'stat');
-    item.append(element('span', label), element('strong', value));
-    return item;
+function renderGuide() {
+  const tips = launchGuide[language];
+  const [glyph, title, example, detail] = tips[guideIndex];
+  $('guide-count').textContent = [t('guide'), number(guideIndex + 1), t('guideOf'), number(tips.length)].join(' ');
+  $('guide-example').replaceChildren(icon(glyph), element('span', example));
+  $('guide-title').textContent = title;
+  $('guide-text').textContent = detail;
+  $('guide-track').replaceChildren(...tips.map((_, index) => {
+    const mark = element('span');
+    if (index <= guideIndex) mark.dataset.done = '';
+    return mark;
   }));
-  $('tiles').replaceChildren(...supported.filter(key => state.menu.includes(key) || key === 'developer' && state.user.developer).map(key => {
-    const tile = button('', () => go(key), 'tile');
-    tile.append(icon(key), element('strong', menuLabel(key)), element('span', t(key + 'Hint')));
-    return tile;
-  }));
+  $('guide-prev').disabled = guideIndex === 0;
+  $('guide-next').textContent = t(guideIndex === tips.length - 1 ? 'guideFinish' : 'next');
+}
+
+function closeGuide() {
+  $('guide').close();
+  if (guideAnchor?.isConnected) guideAnchor.focus({ preventScroll: true });
+  if (guideSeen || !state) return;
+  guideSeen = true;
+  const accountToken = token;
+  api('/api/tutorial', {}).catch(() => {
+    if (token === accountToken) guideSeen = false;
+  });
+}
+
+function setupTelegram() {
+  if (!inTelegram) return;
+  const synchronizeInsets = () => {
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      const safe = Number(tg.safeAreaInset?.[side] ?? 0);
+      const content = Number(tg.contentSafeAreaInset?.[side] ?? 0);
+      document.documentElement.style.setProperty('--mini-' + side, Math.min(140, Math.max(0, safe + content || 0)) + 'px');
+    }
+  };
+  const expand = () => { if (!tg.isFullscreen) tg.expand?.(); };
+  tg.ready?.();
+  tg.onEvent?.('safeAreaChanged', synchronizeInsets);
+  tg.onEvent?.('contentSafeAreaChanged', synchronizeInsets);
+  tg.onEvent?.('fullscreenFailed', expand);
+  synchronizeInsets();
+  if (!tg.isFullscreen && tg.isVersionAtLeast?.('8.0') && tg.requestFullscreen) {
+    try { tg.requestFullscreen(); } catch { expand(); }
+  } else expand();
+  tg.BackButton?.onClick(goBack);
+}
+
+function renderNav() {
+  const active = route === 'note' ? 'notes' : route === 'myRatings' ? 'ratings' : route;
+  $('nav').hidden = !state.menu.length;
+  $('nav').replaceChildren(...[['home','semesterTab'], ['planner','planner'], ['notes','libraryTab'], ['profile','profileTab']]
+    .filter(([key]) => key === 'home' || state.menu.includes(key))
+    .map(([key, label]) => {
+      const control = button(t(label), () => go(key), 'nav-item', key);
+      if (active === key) control.setAttribute('aria-current', 'page');
+      return control;
+    }));
 }
 
 function download(file) {
@@ -161,40 +213,46 @@ function download(file) {
 }
 
 function renderWorkflow() {
-  $('section-title').textContent = route === 'developerMenu' ? t('developerMenu')
-    : route === 'home' ? t('overview') : menuLabel(route);
-  $('cards').replaceChildren(...state.messages.filter(message => message.text || message.file || message.buttons.length).map(message => {
-    const card = element('article', null, 'card');
-    const [head, ...body] = local(message.text).split('\n');
-    if (head) card.append(element('h2', head));
-    if (body.length) card.append(element('p', body.join('\n'), 'card-body'));
-    if (message.file) card.append(button(t('download') + ' · ' + message.file.name, () => download(message.file), 'secondary download'));
-    const rows = element('div', null, 'action-rows');
-    let index = 0;
-    for (const row of message.buttons) {
-      const dom = element('div', null, 'action-row');
-      for (const choice of row) {
-        const selected = index++;
-        const style = choice.style === 'success' || choice.style === 'primary' ? 'primary' : choice.style === 'danger' ? 'secondary danger' : 'secondary';
-        const url = httpsUrl(choice.url ?? (choice.telegram ? botLink : ''));
-        if (url) {
-          const link = element('a', choice.telegram ? t('telegramOnly') : local(choice.text), style);
-          bindLink(link, url, true); dom.append(link);
-        } else if (choice.action) {
-          const item = button(local(choice.text), () => sendAction({ messageId: message.id, button: selected }), style);
-          item.disabled = pending;
-          dom.append(item);
-        }
-      }
-      if (dom.childElementCount) rows.append(dom);
-    }
-    if (rows.childElementCount) card.append(rows);
-    return card;
-  }));
-  $('composer').hidden = !state.menu.length;
+  const planner = route === 'planner';
+  const display = state.messages.at(-1)?.view;
+  const heads = { timing: 'chooseTiming', review: display?.forecast ? 'coursesOnly' : 'courseGroups',
+    groups: 'chooseGroups', paper: 'finalPaper' };
+  const routeLabels = { notes: state.step === 'home' ? 'library' : 'notes', schedule: 'weekly',
+    note: 'noteDetail', myRatings: 'myInstructors', developerMenu: 'developerMenu', home: 'overview' };
+  const title = planner
+    ? heads[display?.kind] ?? (state.step === 'choose_standing' ? 'academicStatus' : 'planner')
+    : routeLabels[route] ?? route;
+  $('section-title').textContent = t(title);
+  $('section-back').hidden = route === 'home';
+  $('planner-track').hidden = !planner || !state.step;
+  if (planner && state.step) views.plannerTracker($('planner-track'), state);
+  views.workflow($('cards'), route, state, selectedNote, pending);
+  const input = ['schedule','note','home'].includes(route) ? null : state.input;
+  const hasTextField = Boolean(input?.text);
+  const hasAttachment = Boolean(input?.file);
+  $('composer').hidden = !hasTextField && !hasAttachment && !input?.telegram;
+  $('message').hidden = !hasTextField || Boolean(input?.multiline);
+  $('long-message').hidden = !hasTextField || !input?.multiline;
+  $('message-label').hidden = !hasTextField;
+  $('message-label').htmlFor = input?.multiline ? 'long-message' : 'message';
+  $('message-label').textContent = input?.label ? t(input.label) : '';
+  $('message').type = input?.search ? 'search' : 'text';
+  $('attach').hidden = !hasAttachment;
+  $('attach').disabled = pending;
+  $('upload').disabled = !hasAttachment || pending;
+  $('upload').accept = input?.label === 'workbook' ? '.xlsx,.csv' : '';
+  $('send').hidden = !hasTextField && !hasAttachment;
   $('send').disabled = pending;
-  $('progress').hidden = !state.draft && !pending;
-  $('progress').textContent = state.draft ? local(state.draft) : pending ? t('processing') : '';
+  $('send').textContent = t(input?.search ? 'findNotes' : 'send');
+  $('composer-telegram')?.remove();
+  if (input?.telegram && botLink) {
+    const link = element('a', t('coursePhotosInTelegram'), 'secondary');
+    link.id = 'composer-telegram';
+    bindLink(link, botLink, true);
+    $('composer').append(link);
+  }
+  $('progress').hidden = !state.draft && !state.background && !pending;
+  $('progress').textContent = state.draft ? local(state.draft) : pending || state.background ? t('processing') : '';
 }
 
 function renderRuntime() {
@@ -230,15 +288,14 @@ function renderRuntime() {
 }
 
 function render() {
-  $('name').textContent = state.user.name;
-  $('username').textContent = state.user.username ? '@' + state.user.username : t('account');
-  $('avatar').textContent = [...state.user.name][0]?.toLocaleUpperCase() ?? 'C';
+  avatar($('avatar'), state.user);
   const isHome = route === 'home' && state.menu.length > 0;
   $('home').hidden = !isHome;
   $('developer').hidden = route !== 'developer';
   $('workflow').hidden = isHome || route === 'developer';
+  $('workspace').setAttribute('aria-busy', String(pending));
   renderNav();
-  if (isHome) renderHome();
+  if (isHome) views.home($('home'), state);
   else if (route !== 'developer') renderWorkflow();
   else {
     const ops = httpsUrl(state.user.operationsUrl);
@@ -253,10 +310,14 @@ function render() {
   }
   clearTimeout(backgroundTimer);
   if (state.background && !pending) backgroundTimer = setTimeout(async () => {
-    try { state = await api('/api/state'); }
-    catch (error) { handleError(error); }
+    const previous = token;
+    try {
+      const result = await api('/api/state');
+      if (token !== previous || pending) return;
+      state = result;
+    } catch (error) { handleError(error); }
     if (state) render();
-  }, 3500);
+  }, 2700);
 }
 
 function showLogs() {
@@ -308,36 +369,74 @@ async function changeRuntime(command, name) {
 }
 
 async function sendAction(action, destination = null) {
-  if (pending || !state) return;
+  if (pending || !state) return false;
   pending = true;
   showNotice();
   render();
+  const previous = token;
   const poll = setInterval(async () => {
     try {
       const progress = await api('/api/state');
-      if (pending && progress.draft) $('progress').textContent = local(progress.draft);
+      if (token === previous && pending && progress.draft) $('progress').textContent = local(progress.draft);
     } catch {}
   }, 3000);
   try {
-    state = await api('/api/action', { ...action, revision: state.revision });
+    const result = await api('/api/action', { ...action, revision: state.revision });
+    if (token !== previous) return false;
+    state = result;
     if (destination) route = destination;
-    else if (state.menu.length && state.messages.at(-1)?.buttons.flat().some(choice => choice.text.includes('انتخاب واحد هوشمند'))) route = 'home';
+    else if (action.back && state.section === 'home') route = 'home';
+    return true;
   } catch (error) {
     handleError(error);
     if (state && error.status === 400) state = await api('/api/state').catch(() => state);
+    return false;
   } finally { clearInterval(poll); pending = false; if (state) render(); }
 }
 
-async function go(key) {
+function clearComposer() {
+  $('message').value = '';
+  $('long-message').value = '';
+  $('upload').value = '';
+  $('file-name').textContent = '';
+}
+
+async function go(key, item = null) {
   if (pending || !state) return;
   clearInterval(logTimer);
   showNotice();
-  if (key === 'developer' && state.user.developer) {
+  clearComposer();
+  if (key === 'note' && item) {
+    selectedNote = item;
+    route = key;
+    render();
+  } else if (key === 'schedule') {
+    route = key;
+    render();
+  } else if (key === 'developer' && state.user.developer) {
     route = key;
     render();
     await loadRuntime().catch(handleError);
     logTimer = setInterval(loadLogs, 7000);
-  } else await sendAction({ menu: key === 'developerMenu' ? 'developer' : key }, key);
+  } else if (key === 'myRatings') {
+    if (await sendAction({ menu: 'ratings' }, key)) {
+      const action = newestAction(state, 'rt:mine');
+      if (action) await sendAction({ messageId: action.messageId, button: action.index }, key);
+    }
+  } else {
+    await sendAction({ menu: key === 'developerMenu' ? 'developer' : key }, key);
+  }
+}
+
+async function goBack() {
+  if (pending || !state || route === 'home') return;
+  if (route === 'note') return go('notes');
+  if (route === 'developerMenu') return go('developer');
+  if ((route === 'notes' && ['home', null].includes(state.step))
+    || (['ratings', 'myRatings'].includes(route) && state.step === 'categories')) return go('home');
+  if (['schedule', 'profile', 'developer'].includes(route) && (route !== 'profile' || !state.step)) return go('home');
+  clearComposer();
+  return sendAction({ back: true });
 }
 
 async function begin() {
@@ -374,28 +473,42 @@ async function begin() {
   finally { start.disabled = false; }
 }
 
+$('brand-mark').append(icon('brand'));
+$('login-mark').append(icon('brand'));
 $('language').addEventListener('click', () => { language = language === 'fa' ? 'en' : 'fa'; store('language', language); settings(); });
 $('theme').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; store('theme', theme); settings(); });
 $('brand').addEventListener('click', () => go('home'));
+$('profile-shortcut').addEventListener('click', () => go('profile'));
+$('guide-open').addEventListener('click', openGuide);
+$('guide-skip').addEventListener('click', closeGuide);
+$('guide').addEventListener('cancel', event => { event.preventDefault(); closeGuide(); });
+$('guide-prev').addEventListener('click', () => { guideIndex -= 1; renderGuide(); if (!guideIndex) $('guide-next').focus(); });
+$('guide-next').addEventListener('click', () => {
+  if (guideIndex + 1 === launchGuide[language].length) closeGuide();
+  else { guideIndex += 1; renderGuide(); }
+});
+$('section-back').addEventListener('click', goBack);
+$('developer-back').addEventListener('click', goBack);
 $('sign-in').addEventListener('click', begin);
-$('logout').addEventListener('click', () => api('/api/logout', {}).catch(() => {}).then(() => logout()));
+$('attach').addEventListener('click', () => $('upload').click());
 $('upload').addEventListener('change', () => { $('file-name').textContent = $('upload').files[0]?.name ?? ''; });
 $('composer').addEventListener('submit', async event => {
   event.preventDefault();
-  if (pending) return;
-  const input = $('message'), upload = $('upload'), file = upload.files[0];
-  if (!input.value.trim() && !file) return;
+  if (pending || !state?.input || $('composer').hidden) return;
+  const message = $(state.input.multiline ? 'long-message' : 'message');
+  const file = state.input.file ? $('upload').files[0] : null;
+  const text = state.input.text ? message.value.trim() : '';
+  if (!text && !file) return;
   if (file?.size > maxUpload) { showNotice(t('fileTooLarge')); return; }
   try {
-    const payload = { text: input.value };
+    const payload = { text };
     if (file) payload.file = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve({ name: file.name, data: String(reader.result).split(',')[1] });
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
-    await sendAction(payload);
-    input.value = ''; upload.value = ''; $('file-name').textContent = '';
+    if (await sendAction(payload)) clearComposer();
   } catch (error) { handleError(error); }
 });
 $('developer-menu').addEventListener('click', () => go('developerMenu'));
@@ -407,8 +520,11 @@ $('log-pause').addEventListener('click', () => {
   if (!logPaused) void loadLogs();
 });
 settings();
-if (inTelegram) { tg.ready(); tg.expand?.(); tg.BackButton?.onClick(() => go('home')); }
+setupTelegram();
 api('/api/health').then(({ botUsername }) => {
-  if (/^[A-Za-z0-9_]{5,32}$/.test(botUsername)) botLink = 'https://t.me/' + botUsername;
+  if (/^[A-Za-z0-9_]{5,32}$/.test(botUsername)) {
+    botLink = 'https://t.me/' + botUsername;
+    if (state && !pending) render();
+  }
 }).catch(() => {});
 if (inTelegram) void begin();
