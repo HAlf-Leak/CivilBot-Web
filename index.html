@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="CivilBot · Course planning, notes, profiles, and instructor ratings.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self' https://telegram.org; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://commitments-opinions-stations-restaurant.trycloudflare.com https://telegram.org; img-src 'self' data:; object-src 'none'; form-action 'none'">
+  <title>CivilBot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button id="brand" class="brand" type="button" aria-label="CivilBot">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span dir="ltr">CivilBot</span>
+      </button>
+      <div class="header-actions">
+        <button id="language" type="button" class="small-control" aria-label="English">EN</button>
+        <button id="theme" type="button" class="small-control theme-control" aria-label="تم تیره">◐</button>
+        <button id="logout" type="button" class="small-control" data-i18n="signOut" hidden></button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="login" class="login-view">
+      <div class="login-card">
+        <span class="mark login-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h1 data-i18n="title">پنل دانشجویی CivilBot</h1>
+        <p data-i18n="intro">انتخاب واحد، جزوه‌ها و نظرسنجی استادها با همان حساب تلگرام.</p>
+        <button type="button" id="sign-in" class="primary" data-i18n="signIn">ورود با تلگرام</button>
+        <div id="pairing" class="pairing" hidden>
+          <div class="pair-code"><span data-i18n="browserCode"></span><strong id="pair-code" dir="ltr"></strong></div>
+          <p data-i18n="pairHelp"></p>
+          <a id="open-telegram" class="primary" target="_blank" rel="noopener noreferrer" data-i18n="openTelegram"></a>
+        </div>
+        <p id="login-status" role="status" class="status"></p>
+      </div>
+    </section>
+    <div id="workspace" class="workspace" hidden>
+      <aside class="sidebar">
+        <div class="account">
+          <span id="avatar" class="avatar" aria-hidden="true"></span>
+          <div><strong id="name"></strong><small id="username"></small></div>
+        </div>
+        <nav id="nav" data-aria="navigation"></nav>
+      </aside>
+      <div class="content">
+        <section id="home" class="home" hidden>
+          <header class="section-header"><h1 data-i18n="overview"></h1></header>
+          <div class="summary" id="profile-summary"></div>
+          <div class="tiles" id="tiles"></div>
+        </section>
+        <section id="workflow" hidden>
+          <header class="section-header"><h1 id="section-title"></h1></header>
+          <div id="cards" class="cards"></div>
+          <div id="progress" class="progress" role="status" hidden></div>
+          <form id="composer" class="composer">
+            <label for="message" class="visually-hidden" data-i18n="message"></label>
+            <textarea id="message" maxlength="4096" rows="2" data-placeholder="message"></textarea>
+            <div class="composer-actions">
+              <label class="secondary attach" for="upload"><span aria-hidden="true">＋</span> <span data-i18n="attach"></span></label>
+              <input id="upload" type="file" class="visually-hidden">
+              <span id="file-name"></span>
+              <button type="submit" class="primary" id="send" data-i18n="send"></button>
+            </div>
+          </form>
+        </section>
+        <section id="developer" hidden>
+          <header class="section-header"><h1 data-i18n="operations"></h1></header>
+          <div class="developer-actions">
+            <button type="button" class="secondary" id="developer-menu" data-i18n="developerMenu"></button>
+            <a class="secondary" id="operations-link" data-i18n="console" target="_blank" rel="noopener noreferrer"></a>
+            <button type="button" class="secondary" id="reload" data-i18n="refresh"></button>
+          </div>
+          <div class="cards">
+            <article class="card"><h2 data-i18n="services"></h2><div id="services"></div></article>
+            <article class="card"><h2 data-i18n="plugins"></h2><div id="plugins"></div></article>
+            <article class="card log-card">
+              <div class="log-bar">
+                <h2 data-i18n="logs"></h2>
+                <select id="log-service" data-aria="services"></select>
+                <button class="secondary" type="button" id="log-pause" data-i18n="pause"></button>
+              </div>
+              <pre id="logs" dir="ltr" tabindex="0" data-aria="logs"></pre>
+            </article>
+          </div>
+        </section>
+        <p class="status" id="notice" role="status"></p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
