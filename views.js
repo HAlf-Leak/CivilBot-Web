@@ -183,7 +183,7 @@ export function createViews({ t, number, language, local, go, choose, sendNote, 
     for (const option of choices) {
       const instructor = /استاد/u.test(option.choice.text);
       selectors.append(button(t(instructor ? 'byInstructor' : 'byCourse'), pick(option),
-        instructor ? 'secondary' : 'primary', instructor ? 'ratings' : 'notes'));
+        'secondary', instructor ? 'ratings' : 'notes'));
     }
     if (selectors.childElementCount) criteria.append(selectors);
     const recent = element('section', null, 'panel');

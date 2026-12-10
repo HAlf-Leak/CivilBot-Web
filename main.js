@@ -1,6 +1,6 @@
 import { apiOrigin } from './site-config.js';
-import { copy, englishPlugins, launchGuide, localizeBotText, workspaceCopy } from './locale.js?v=0.20.0';
-import { avatar, button, createViews, element, newestAction } from './views.js';
+import { copy, englishPlugins, launchGuide, localizeBotText, workspaceCopy } from './locale.js?v=0.20.2';
+import { avatar, button, createViews, element, newestAction } from './views.js?v=0.20.2';
 import { icon } from './icons.js';
 
 const $ = id => document.getElementById(id);
@@ -78,11 +78,12 @@ function settings() {
   document.querySelectorAll('[data-aria]').forEach(node => node.setAttribute('aria-label', t(node.dataset.aria)));
   $('language').textContent = language === 'fa' ? 'EN' : 'فا';
   $('language').setAttribute('aria-label', language === 'fa' ? 'English' : 'فارسی');
-  setControl('theme', t(theme === 'dark' ? 'themeBright' : 'themeDim'), theme === 'dark' ? 'sun' : 'moon');
+  setControl('theme', t('themeDim'), 'moon');
+  $('theme').setAttribute('aria-pressed', String(theme === 'dark'));
   setControl('guide-open', t('guide'), 'help');
   for (const id of ['section-back', 'developer-back']) setControl(id, t('back'), 'arrow-back');
   if (inTelegram) {
-    const color = theme === 'dark' ? '#13192a' : '#f1f5fc';
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--page').trim();
     try { tg.setHeaderColor?.(color); tg.setBackgroundColor?.(color); tg.setBottomBarColor?.(color); } catch {}
   }
   if ($('guide').open) renderGuide();
@@ -191,7 +192,7 @@ function setupTelegram() {
 }
 
 function renderNav() {
-  const active = route === 'note' ? 'notes' : route === 'myRatings' ? 'ratings' : route;
+  const active = { note: 'notes', myRatings: 'home', schedule: 'home' }[route] ?? route;
   $('nav').hidden = !state.menu.length;
   $('nav').replaceChildren(...[['home','semesterTab'], ['planner','planner'], ['notes','libraryTab'], ['profile','profileTab']]
     .filter(([key]) => key === 'home' || state.menu.includes(key))
@@ -284,7 +285,6 @@ function renderRuntime() {
     return option;
   }));
   if (previous) $('log-service').value = previous;
-  $('log-pause').textContent = t(logPaused ? 'resume' : 'pause');
 }
 
 function render() {
@@ -294,6 +294,8 @@ function render() {
   $('developer').hidden = route !== 'developer';
   $('workflow').hidden = isHome || route === 'developer';
   $('workspace').setAttribute('aria-busy', String(pending));
+  if (route === 'profile') $('profile-shortcut').setAttribute('aria-current', 'page');
+  else $('profile-shortcut').removeAttribute('aria-current');
   renderNav();
   if (isHome) views.home($('home'), state);
   else if (route !== 'developer') renderWorkflow();
@@ -516,7 +518,7 @@ $('reload').addEventListener('click', () => loadRuntime().catch(handleError));
 $('log-service').addEventListener('change', loadLogs);
 $('log-pause').addEventListener('click', () => {
   logPaused = !logPaused;
-  $('log-pause').textContent = t(logPaused ? 'resume' : 'pause');
+  $('log-pause').setAttribute('aria-pressed', String(logPaused));
   if (!logPaused) void loadLogs();
 });
 settings();
