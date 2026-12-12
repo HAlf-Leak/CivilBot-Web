@@ -1,4 +1,5 @@
-import { icon } from './icons.js';
+import { icon } from './icons.js?v=b9720c10bca0d181';
+import { particleFeedback, swipe } from './motion.js?v=b9720c10bca0d181';
 
 export function element(tag, value = null, css = '') {
   const node = document.createElement(tag);
@@ -22,7 +23,6 @@ const days = {
   en: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
 };
 const shortDays = {
-  fa: ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'],
   en: ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']
 };
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', hourCycle: 'h23', hour: 'numeric',
@@ -88,6 +88,8 @@ function statusRow(title, detail, glyph) {
 }
 
 export function createViews({ t, number, language, local, go, choose, sendNote, download, openGuide, signOut, safeUrl, botLink }) {
+  const selectedNotes = new Set();
+  let libraryOwner, selectingNotes = false;
   let timeChoice = null, timeMessage = null;
   let scheduleDay = null;
   const words = text => clean(local(text));
@@ -152,8 +154,15 @@ export function createViews({ t, number, language, local, go, choose, sendNote, 
     const dayPanel = element('div', null, 'panel');
     const activeDays = new Set(meetings.map(item => item.day));
     const count = activeDays.has(6) ? 7 : activeDays.has(5) ? 6 : 5;
+    swipe(week, direction => {
+      const following = scheduleDay + direction * (language() === 'fa' ? 1 : -1);
+      if (following < 0 || following >= count) return false;
+      scheduleDay = following;
+      selectDay();
+      return true;
+    });
     function selectDay() {
-      week.replaceChildren(...shortDays[language()].slice(0, count).map((text, index) => {
+      week.replaceChildren(...(language() === 'fa' ? days.fa : shortDays.en).slice(0, count).map((text, index) => {
         const control = button(text, () => { scheduleDay = index; selectDay(); }, 'day');
         control.setAttribute('aria-pressed', String(index === scheduleDay));
         return control;
@@ -165,7 +174,7 @@ export function createViews({ t, number, language, local, go, choose, sendNote, 
           row.append(statusRow(item.title, [meetingLine(item, false), groupName(item.group)].filter(Boolean).join(' · '), 'clock'));
           return row;
         }));
-      if (!daily.length) dayPanel.append(element('p', t('noMeeting'), 'muted'));
+      if (!daily.length) dayPanel.append(element('p', t('noMeeting'), 'muted empty-state'));
     }
     selectDay();
     container.append(week, dayPanel);
@@ -187,9 +196,70 @@ export function createViews({ t, number, language, local, go, choose, sendNote, 
     }
     if (selectors.childElementCount) criteria.append(selectors);
     const recent = element('section', null, 'panel');
-    recent.append(element('h2', t('latestNotes')));
-    if (state.library?.length) recent.append(...state.library.map(noteRow));
-    else recent.append(element('p', t('noNotes'), 'muted'));
+    const recentHeading = element('div', null, 'panel-heading');
+    recentHeading.append(element('h2', t('latestNotes')));
+    recent.append(recentHeading);
+    if (state.library?.length) {
+      if (libraryOwner !== state.user.id) {
+        libraryOwner = state.user.id;
+        selectedNotes.clear();
+        selectingNotes = false;
+      }
+      const notes = state.library;
+      const toolbar = element('section', null, 'selection-toolbar');
+      toolbar.setAttribute('role', 'group');
+      toolbar.setAttribute('aria-label', t('selectNotes'));
+      const stack = element('div', null, 'note-stack');
+      const tally = element('span', null, 'selection-count');
+      tally.setAttribute('role', 'status');
+      const toggle = button(t('selectNotes'), () => {
+        selectingNotes = !selectingNotes;
+        if (!selectingNotes) selectedNotes.clear();
+        updateSelection();
+      }, 'unadorned');
+      recentHeading.append(toggle);
+      const rows = notes.map(note => {
+        const row = element('div', null, 'selectable-note');
+        const checkbox = element('input');
+        checkbox.type = 'checkbox';
+        checkbox.setAttribute('aria-label', note.title);
+        const select = checked => {
+          if (checked) selectedNotes.add(note.token);
+          else selectedNotes.delete(note.token);
+          updateSelection();
+          if (checked) particleFeedback(stack);
+        };
+        checkbox.addEventListener('change', () => select(checkbox.checked));
+        row.append(checkbox, noteRow(note));
+        swipe(row, () => {
+          selectingNotes = true;
+          select(!selectedNotes.has(note.token));
+        });
+        recent.append(row);
+        return { row, checkbox, note };
+      });
+      function updateSelection() {
+        const selected = notes.filter(note => selectedNotes.has(note.token));
+        toggle.querySelector('span').textContent = t(selectingNotes ? 'doneSelecting' : 'selectNotes');
+        toggle.setAttribute('aria-pressed', String(selectingNotes));
+        for (const { row, checkbox, note } of rows) {
+          checkbox.hidden = !selectingNotes;
+          checkbox.checked = selectedNotes.has(note.token);
+          row.toggleAttribute('data-selected', checkbox.checked);
+        }
+        stack.replaceChildren(...selected.slice(0, 3).map(note => {
+          const cover = button('', () => go('note', note), 'stack-cover', 'file');
+          cover.setAttribute('aria-label', note.title);
+          cover.title = note.title;
+          return cover;
+        }));
+        tally.textContent = t('selectedNotes').replace('{count}', number(selected.length));
+        toolbar.hidden = !selected.length;
+      }
+      toolbar.append(stack, tally);
+      recent.append(toolbar);
+      updateSelection();
+    } else recent.append(element('p', t('noNotes'), 'muted empty-state'));
     container.append(criteria, recent);
     const tools = options.filter(({ choice }) => choice.intent !== 'nl:find');
     if (tools.length) container.append(actionGroup(tools));

@@ -8,9 +8,10 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self' https://telegram.org; style-src 'self'; font-src 'self'; connect-src 'self' https://commitments-opinions-stations-restaurant.trycloudflare.com https://telegram.org; img-src 'self' data: https://t.me https://telegram.org https://cdn.telegram.org; object-src 'none'; form-action 'none'">
   <title>CivilBot</title>
-  <link rel="stylesheet" href="./styles.css?v=0.20.2">
+  <link id="glisse-styles" rel="stylesheet" href="./glisse/glisse.css?v=b9720c10bca0d181">
+  <link rel="stylesheet" href="./styles.css?v=b9720c10bca0d181">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script type="module" src="./main.js?v=0.20.2"></script>
+  <script type="module" src="./main.js?v=b9720c10bca0d181"></script>
 </head>
 <body>
   <header class="topbar">
@@ -54,35 +55,48 @@
           </header>
           <div id="planner-track" hidden></div>
           <div id="cards" class="cards"></div>
-          <div id="progress" class="progress" role="status" hidden></div>
+          <div id="progress" class="progress" role="status" hidden>
+            <progress id="busy-progress" data-aria="processing"></progress>
+            <span id="progress-text"></span>
+          </div>
           <form id="composer" class="composer" hidden>
             <label for="message" id="message-label"></label>
-            <input id="message" maxlength="4096" autocomplete="off">
-            <textarea id="long-message" maxlength="4096" rows="3" hidden></textarea>
+            <input id="message" maxlength="4096" autocomplete="off" aria-describedby="composer-feedback">
+            <textarea id="long-message" maxlength="4096" rows="3" aria-describedby="composer-feedback" hidden></textarea>
             <div class="composer-actions">
-              <button type="button" class="secondary attach" id="attach" data-i18n="attach" hidden></button>
+              <button type="button" class="secondary attach" id="attach" data-i18n="attach" aria-describedby="composer-feedback" hidden></button>
               <input id="upload" type="file" class="visually-hidden" tabindex="-1">
               <span id="file-name"></span>
               <button type="submit" class="primary" id="send" data-i18n="send"></button>
             </div>
+            <p id="composer-feedback" class="field-feedback" role="status"></p>
           </form>
         </section>
         <section id="developer" hidden>
-          <header class="section-header">
+          <header class="section-header developer-heading">
             <button type="button" id="developer-back" class="back-control"></button>
             <h1 data-i18n="operations"></h1>
+            <span id="developer-version" class="chip" dir="ltr" data-aria="serverVersion" hidden></span>
           </header>
           <div class="developer-actions">
             <button type="button" class="secondary" id="developer-menu" data-i18n="developerMenu"></button>
             <a class="secondary" id="operations-link" data-i18n="console" target="_blank" rel="noopener noreferrer"></a>
             <button type="button" class="secondary" id="reload" data-i18n="refresh"></button>
           </div>
+          <nav id="developer-tabs" class="developer-tabs" data-aria="operations">
+            <button type="button" data-runtime-view="services" aria-controls="service-panel" aria-pressed="true" data-i18n="services"></button>
+            <button type="button" data-runtime-view="plugins" aria-controls="plugin-panel" aria-pressed="false" data-i18n="plugins"></button>
+            <button type="button" data-runtime-view="logs" aria-controls="log-panel" aria-pressed="false" data-i18n="logs"></button>
+          </nav>
           <div class="cards">
-            <article class="card"><h2 data-i18n="services"></h2><div id="services"></div></article>
-            <article class="card"><h2 data-i18n="plugins"></h2><div id="plugins"></div></article>
-            <article class="card log-card">
+            <article id="service-panel" class="card runtime-panel" data-runtime-panel="services">
+              <p id="service-count" class="muted" role="status"></p><div id="services"></div>
+            </article>
+            <article id="plugin-panel" class="card runtime-panel" data-runtime-panel="plugins" hidden>
+              <p id="plugin-count" class="muted" role="status"></p><div id="plugins"></div>
+            </article>
+            <article id="log-panel" class="card log-card" data-runtime-panel="logs" hidden>
               <div class="log-bar">
-                <h2 data-i18n="logs"></h2>
                 <select id="log-service" data-aria="services"></select>
                 <button class="secondary" type="button" id="log-pause" data-i18n="pause" aria-pressed="false"></button>
               </div>

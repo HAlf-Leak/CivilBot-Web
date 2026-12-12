@@ -460,8 +460,45 @@ textarea { width: 100%; resize: vertical; }
 .status:empty { display: none; }
 .progress:not([hidden]) { margin-block-start: 10px; }
 #developer .cards { margin-block-start: 10px; }
+.developer-heading { flex-wrap: wrap; }
+.developer-heading .chip { margin-inline-start: auto; }
+.developer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-block-start: 16px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+}
+:where(.developer-tabs) button {
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 750;
+}
+.runtime-panel > p { padding-block-end: 8px; }
 .runtime-row { flex-wrap: wrap; }
-.runtime-row small { display: block; color: var(--muted); }
+.runtime-status {
+  display: block;
+  color: var(--muted);
+}
+.runtime-status::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-inline-end: 6px;
+  background: currentColor;
+}
+.runtime-status[data-status="running"] { color: #136c43; }
+:root[data-theme="dark"] .runtime-status[data-status="running"] { color: #8cdeb6; }
+.runtime-status[data-status="failed"] { color: var(--warning); }
 .runtime-actions .secondary { min-height: 44px; }
 .log-card pre {
   padding: 10px;
@@ -521,3 +558,81 @@ textarea { width: 100%; resize: vertical; }
     -webkit-backdrop-filter: none;
   }
 }
+
+.days, .selectable-note, .guide-example { touch-action: pan-y; }
+.selectable-note { display: flex; align-items: center; gap: 5px; border-radius: 12px; }
+.selectable-note + .selectable-note { border-block-start: 1px solid var(--line); }
+.selectable-note[data-selected] { background: var(--selected); }
+.selectable-note input[type="checkbox"] { width: 30px; min-height: 44px; margin-inline-start: 8px; accent-color: var(--accent); }
+.selectable-note .list-row { flex: 1; min-width: 0; }
+.selection-toolbar {
+  position: sticky;
+  inset-block-end: calc(78px + var(--bottom-inset));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block-start: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+.note-stack { display: flex; align-items: center; position: relative; }
+.stack-cover {
+  min-width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent);
+  border-radius: 11px;
+  background: var(--selected);
+  color: var(--accent);
+}
+.stack-cover + .stack-cover { margin-inline-start: -8px; }
+.stack-cover:focus-visible { z-index: 1; }
+.selection-count { font-weight: 750; text-align: end; }
+.feedback-spark {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+}
+.progress:not([hidden]) { display: grid; gap: 5px; }
+.progress progress { width: 100%; accent-color: var(--accent); }
+.field-feedback { color: var(--warning); }
+.field-feedback:empty { display: none; }
+.composer [aria-invalid="true"] { border-color: var(--warning); }
+.runtime-panel[aria-busy="true"] :is(#services, #plugins):empty::after {
+  content: '';
+  display: block;
+  min-height: 144px;
+  border-radius: 12px;
+  background: repeating-linear-gradient(var(--wash) 0 42px, transparent 42px 51px);
+}
+.hold-confirm { max-width: min(390px, calc(100vw - 24px)); border: 1px solid var(--line); border-radius: 21px; padding: 20px; color: var(--ink); background: var(--surface); }
+.hold-confirm::backdrop { background: rgb(9 17 36 / .5); }
+.hold-confirm h2 { margin-block-end: 14px; }
+.hold-confirm button + button { margin-inline-start: 6px; }
+.hold-action { position: relative; overflow: clip; isolation: isolate; user-select: none; }
+.hold-action::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--warning-bg);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+[dir="rtl"] .hold-action::before { transform-origin: right center; }
+.hold-action[data-holding]::before { transform: scaleX(1); transition: transform 800ms linear; }
+@media (prefers-reduced-motion: no-preference) {
+  .empty-state, .runtime-panel[aria-busy="true"] :is(#services, #plugins):empty::after { animation: state-in .2s ease-out both; }
+  @keyframes state-in { from { opacity: 0; transform: translateY(3px); } }
+}
+@media (prefers-reduced-motion: reduce) { .hold-action[data-holding]::before { transition: none; } }
