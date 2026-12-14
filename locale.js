@@ -81,6 +81,11 @@ export const englishPlugins = {
 
 export const workspaceCopy = {
   fa: {
+    academicProgress: 'مسیر تحصیلی', progressBasis: 'بر پایهٔ درس‌های گذراندهٔ ثبت‌شده و چارت فعال؛ برنامهٔ پیشنهادی در این عدد نیست.',
+    progressUnavailable: 'برای دیدن مسیر تحصیلی، پروفایل آموزشی را کامل کن.',
+    passedUnits: 'واحد گذرانده', remainingUnits: 'واحد باقی‌مانده', plannedUnits: 'واحد پیشنهادی',
+    noUpcoming: 'هنوز کلاسی در برنامه نیست', planScheduleHint: 'با تأیید برگهٔ انتخاب واحد، زمان کلاس‌ها اینجا دیده می‌شود.',
+    classes: 'جلسهٔ پیشنهادی', notesSaved: 'جزوه در کتابخانهٔ شخصی',
     semesterPlan: 'برنامهٔ نیمسال', openPlanner: 'ادامهٔ انتخاب واحد', buildPlan: 'ساخت برنامهٔ پیشنهادی',
     semester: 'نیمسال', semesterTab: 'نیمسال', profileTab: 'پروفایل', fall: 'نیمسال اول', spring: 'نیمسال دوم', upcomingClass: 'کلاس بعدی',
     noPlan: 'پس از ساخت برگه، برنامهٔ پیشنهادی کلاس‌ها اینجا نمایش داده می‌شود.',
@@ -112,6 +117,11 @@ export const workspaceCopy = {
     downloadPdf: 'دریافت PDF'
   },
   en: {
+    academicProgress: 'Academic progress', progressBasis: 'Based on recorded completed courses and the active curriculum. Suggested courses are counted separately.',
+    progressUnavailable: 'Complete your academic profile to view your progress.',
+    passedUnits: 'Completed credits', remainingUnits: 'Remaining credits', plannedUnits: 'Suggested credits',
+    noUpcoming: 'No class in your plan yet', planScheduleHint: 'Confirm a course plan to see its class times here.',
+    classes: 'suggested meetings', notesSaved: 'notes in your personal library',
     semesterPlan: 'Semester plan', openPlanner: 'Continue planning', buildPlan: 'Build a course plan',
     semester: 'Semester', semesterTab: 'Semester', profileTab: 'Profile', fall: 'First semester', spring: 'Second semester', upcomingClass: 'Next class',
     noPlan: 'Your suggested weekly schedule will appear here after you create a plan.',

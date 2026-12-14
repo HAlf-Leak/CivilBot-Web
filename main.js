@@ -1,8 +1,8 @@
-import { apiOrigin } from './site-config.js?v=b9720c10bca0d181';
-import { copy, englishPlugins, launchGuide, localizeBotText, workspaceCopy } from './locale.js?v=b9720c10bca0d181';
-import { avatar, button, createViews, element, newestAction } from './views.js?v=b9720c10bca0d181';
-import { icon } from './icons.js?v=b9720c10bca0d181';
-import { confirmHold, swipe } from './motion.js?v=b9720c10bca0d181';
+import { apiOrigin } from './site-config.js?v=e0431701084b9710';
+import { copy, englishPlugins, launchGuide, localizeBotText, workspaceCopy } from './locale.js?v=e0431701084b9710';
+import { avatar, button, createViews, element, newestAction } from './views.js?v=e0431701084b9710';
+import { icon } from './icons.js?v=e0431701084b9710';
+import { confirmHold, swipe, installLens } from './motion.js?v=e0431701084b9710';
 
 const $ = id => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
@@ -207,8 +207,7 @@ function setupTelegram() {
   tg.BackButton?.onClick(goBack);
 }
 
-let navUnmount = null, navGeneration = 0, navKey = '';
-let glisseAdapter;
+let navUnmount = null, navKey = '';
 function renderNav() {
   const active = { note: 'notes', myRatings: 'home', schedule: 'home' }[route] ?? route;
   const items = [['home','semesterTab'], ['planner','planner'], ['notes','libraryTab'], ['profile','profileTab']]
@@ -216,7 +215,6 @@ function renderNav() {
   const key = [language, active, Boolean(state.menu.length), ...items.map(([name]) => name)].join(':');
   if (navKey === key) return;
   navKey = key;
-  const generation = ++navGeneration;
   navUnmount?.();
   navUnmount = null;
   $('nav').hidden = !state.menu.length;
@@ -226,19 +224,7 @@ function renderNav() {
       return control;
     }));
   if (!state.menu.length) return;
-  glisseAdapter ??= import('./glisse/bundle.js?v=b9720c10bca0d181').catch(() => null);
-  glisseAdapter.then(adapter => {
-    if (!adapter || generation !== navGeneration || !document.getElementById('glisse-styles')?.sheet) return;
-    const nav = $('nav');
-    const native = [...nav.children];
-    const host = document.createElement('div');
-    host.className = 'civilbot-glisse-nav';
-    nav.append(host);
-    try {
-      navUnmount = adapter.mountTabBar(host, items.map(([key, label]) => ({ key, label: t(label), icon: icon(key).outerHTML })), active, go);
-      native.forEach(control => { control.hidden = true; });
-    } catch { host.remove(); }
-  });
+  navUnmount = installLens($('nav'));
 }
 
 function download(file) {

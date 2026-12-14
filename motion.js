@@ -1,3 +1,4 @@
+import { opticalFilter } from './lens-filter.js?v=e0431701084b9710';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function swipe(element, move) {
@@ -88,4 +89,65 @@ export function confirmHold({ title, hold, cancel }) {
     }, { once: true });
     dialog.showModal();
   });
+}
+
+// The lens is decorative: native buttons remain the sole interactive controls.
+export function installLens(nav) {
+  if (!document.getElementById('civilbot-optical')) {
+    const parsed = new DOMParser().parseFromString(opticalFilter, 'image/svg+xml');
+    const svg = document.importNode(parsed.documentElement, true);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
+    svg.style.position = 'absolute';
+    document.body.prepend(svg);
+  }
+  const controls = [...nav.querySelectorAll('button.nav-item')];
+  if (!controls.length) return () => {};
+  const lens = document.createElement('div');
+  lens.className = 'nav-lens'; lens.setAttribute('aria-hidden', 'true'); lens.inert = true;
+  const sample = document.createElement('div'); sample.className = 'lens-sample';
+  const content = document.createElement('div'); content.className = 'lens-content';
+  for (const control of controls) {
+    const item = document.createElement('span'); item.className = 'nav-item';
+    for (const child of control.children) item.append(child.cloneNode(true));
+    content.append(item);
+  }
+  sample.append(content); lens.append(sample); nav.append(lens);
+  let pointer = null, startX = 0, dragged = false, suppressClick = false;
+  const move = event => {
+    if (event.pointerId !== pointer) return;
+    if (Math.abs(event.clientX - startX) > 8) dragged = true;
+    const rect = nav.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
+    nav.style.setProperty('--lens-x', `${x / rect.width * 100}%`);
+    nav.style.setProperty('--nav-width', `${rect.width}px`);
+    nav.style.setProperty('--nav-height', `${rect.height}px`);
+    nav.style.setProperty('--lens-offset', `${90 - x}px`);
+    nav.style.setProperty('--lens-origin', `${x}px`);
+    controls.forEach(control => control.style.setProperty('--lens-local-x', `${event.clientX - control.getBoundingClientRect().left}px`));
+  };
+  const down = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    pointer = event.pointerId; startX = event.clientX; dragged = false; suppressClick = false;
+    nav.classList.add('lens-dragging'); move(event);
+  };
+  const end = event => {
+    if (event.pointerId !== pointer) return;
+    pointer = null; suppressClick = dragged; nav.classList.remove('lens-dragging');
+    if (suppressClick) setTimeout(() => { suppressClick = false; }, 250);
+  };
+  const click = event => { if (suppressClick && event.detail !== 0) { event.preventDefault(); event.stopImmediatePropagation(); } };
+  nav.addEventListener('click', click, true);
+  nav.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  return () => {
+    nav.removeEventListener('click', click, true);
+    nav.removeEventListener('pointerdown', down);
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    nav.classList.remove('lens-dragging'); lens.remove();
+  };
 }
